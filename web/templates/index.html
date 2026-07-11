@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img class="brand-icon" src="{{ url_for('static', filename='img/bitcoin-orange.svg') }}" alt="Bitcoin">
+        <div>
+          <strong>{{ app_name }}</strong>
+          <small>{{ platform_label }}</small>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">▣</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="pools">
+          <span class="nav-icon">◎</span> Pools
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙</span> Settings
+        </button>
+        <button class="nav-item" data-view="metrics">
+          <span class="nav-icon">◫</span> Metrics
+        </button>
+        <button class="nav-item" data-view="system">
+          <span class="nav-icon">⬡</span> System
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="{{ url_for('logout') }}" class="logout-link">Log out</a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <header class="page-header">
+          <h1>Dashboard</h1>
+          <span class="pool-tag" id="pool-tag">{{ status.pool_host or 'No pool' }}</span>
+        </header>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-icon orange">⚡</div>
+            <div class="kpi-body">
+              <span class="kpi-label">Hash Rate</span>
+              <span class="kpi-value" id="kpi-hashrate">—</span>
+              <span class="kpi-sub">expected <span id="kpi-hashrate-expected">—</span></span>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon blue">➤</div>
+            <div class="kpi-body">
+              <span class="kpi-label">Shares</span>
+              <span class="kpi-value" id="kpi-shares">—</span>
+              <span class="kpi-sub" id="kpi-rejected">— rejected</span>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon orange">✓</div>
+            <div class="kpi-body">
+              <span class="kpi-label">Efficiency</span>
+              <span class="kpi-value" id="kpi-efficiency">—</span>
+              <span class="kpi-sub">estimated W / MH/s</span>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon gold">★</div>
+            <div class="kpi-body">
+              <span class="kpi-label">Best Difficulty</span>
+              <span class="kpi-value" id="kpi-best-diff">—</span>
+              <span class="kpi-sub">since boot <span id="kpi-best-diff-boot">—</span></span>
+            </div>
+          </article>
+          <article class="kpi-card kpi-btc">
+            <div class="kpi-icon gold"><img src="{{ url_for('static', filename='img/bitcoin-orange.svg') }}" alt="Bitcoin"></div>
+            <div class="kpi-body">
+              <span class="kpi-label">Bitcoin Price</span>
+              <span class="kpi-value" id="btc-price-value">
+                {% if btc_price.ok %}${{ "{:,.2f}".format(btc_price.price) }}{% else %}—{% endif %}
+              </span>
+              <span class="kpi-sub" id="btc-price-meta">
+                <span id="btc-price-change">{% if btc_price.change_24h_percent is not none %}{{ "{:+.2f}".format(btc_price.change_24h_percent) }}% (24h){% else %}24h —{% endif %}</span>
+                · refreshes every {{ price_refresh_seconds }}s
+              </span>
+            </div>
+          </article>
+        </div>
+
+        <section class="panel chart-panel">
+          <h2>Hash Rate Chart</h2>
+          <div class="chart-wrap">
+            <canvas id="hashrate-chart"></canvas>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item l-10m">Hashrate-10m</span>
+            <span class="legend-item l-1h">Hashrate-1h</span>
+            <span class="legend-item l-1d">Hashrate-1d</span>
+          </div>
+        </section>
+
+        <div class="gauge-grid">
+          <section class="panel gauge-panel">
+            <h3>Power</h3>
+            <div class="gauges">
+              <div class="gauge" data-gauge="power_w" data-max="18" data-unit="W" data-label="Power (W)"></div>
+              <div class="gauge" data-gauge="input_voltage_v" data-max="5.5" data-unit="V" data-label="Input Voltage (V)"></div>
+              <div class="gauge" data-gauge="cpu_limit_percent" data-max="100" data-unit="%" data-label="CPU Limit (%)"></div>
+            </div>
+          </section>
+          <section class="panel gauge-panel">
+            <h3>Heat</h3>
+            <div class="gauges">
+              <div class="gauge" data-gauge="temperature_c" data-max="85" data-unit="°C" data-label="CPU Temp (°C)"></div>
+              <div class="gauge" data-gauge="cpu_percent" data-max="100" data-unit="%" data-label="CPU Load (%)"></div>
+              <div class="gauge" data-gauge="memory_percent" data-max="100" data-unit="%" data-label="RAM Used (%)"></div>
+            </div>
+          </section>
+          <section class="panel gauge-panel">
+            <h3>Performance</h3>
+            <div class="gauges">
+              <div class="gauge" data-gauge="threads" data-max="4" data-unit="" data-label="Miner Threads"></div>
+              <div class="gauge" data-gauge="hashrate_mhs" data-max="2" data-unit=" MH/s" data-label="Hashrate (MH/s)"></div>
+              <div class="gauge gauge-status" data-label="Miner Status">
+                <div class="status-ring" id="miner-status-ring">—</div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- POOLS -->
+      <section class="view" id="view-pools">
+        <header class="page-header"><h1>Pools</h1></header>
+        <section class="panel">
+          <h2>Mining Pool Configuration</h2>
+          <form id="pool-form" onsubmit="savePoolConfig(event)">
+            <label for="preset">Preset pools</label>
+            <select id="preset" onchange="applyPreset()">
+              <option value="">— Custom —</option>
+              {% for p in presets %}
+              <option value="{{ p.url }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+            <label for="pool_url">Stratum URL</label>
+            <input type="text" id="pool_url" value="{{ config.pool.url }}" placeholder="stratum+tcp://public-pool.io:21496" required>
+            <label for="btc_address">Bitcoin Payout Address. worker name</label>
+            <input type="text" id="btc_address" placeholder="bc1q....worker1" required>
+            <button type="submit" class="btn btn-primary">Save Pool</button>
+            <p class="hint" id="pool-msg"></p>
+          </form>
+        </section>
+        <section class="panel">
+          <h2>Miner Controls</h2>
+          <div class="controls">
+            <button class="btn btn-start" onclick="minerAction('start')">Start Mining</button>
+            <button class="btn btn-stop" onclick="minerAction('stop')">Stop</button>
+            <button class="btn btn-secondary" onclick="minerAction('restart')">Restart</button>
+          </div>
+          <p class="hint" id="miner-msg"></p>
+        </section>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <header class="page-header"><h1>Settings</h1></header>
+        <section class="panel">
+          <form id="settings-form" onsubmit="saveSettings(event)">
+            <div class="row">
+              <div>
+                <label for="cpu_limit_percent">CPU Limit (%)</label>
+                <input type="number" id="cpu_limit_percent" min="10" max="100" step="5" value="{{ config.cpu_limit_percent | default(50) }}">
+              </div>
+              <div>
+                <label for="threads">Threads (0 = auto)</label>
+                <input type="number" id="threads" min="0" max="4" value="{{ config.threads | default(0) }}">
+              </div>
+            </div>
+            <label for="hostname">Device Hostname</label>
+            <input type="text" id="hostname" value="{{ config.hostname | default('pi4-btc-miner') }}">
+
+            <label>Portal login</label>
+            <p class="muted">Signed in as <strong id="portal-username">{{ config.portal.username | default('admin') }}</strong></p>
+            <label for="portal_username">New user ID (leave blank to keep current)</label>
+            <input type="text" id="portal_username" autocomplete="username" placeholder="admin">
+            <label for="portal_password">New password (leave blank to keep current)</label>
+            <input type="password" id="portal_password" autocomplete="new-password" placeholder="••••••••">
+
+            <h3 class="section-heading">HDMI / Video (micro-HDMI port)</h3>
+            <p class="muted">Connect a monitor or TV to the Pi 4 micro-HDMI port. Reboot after changing resolution.</p>
+            <label for="display_kiosk_enabled">
+              <input type="checkbox" id="display_kiosk_enabled"
+                     {% if config.display.kiosk_enabled | default(true) %}checked{% endif %}>
+              Show dashboard on HDMI monitor (kiosk)
+            </label>
+            <label for="resolution_preset">Resolution preset</label>
+            <select id="resolution_preset">
+              {% for key, preset in display_presets.items() %}
+              <option value="{{ key }}" {% if config.display.resolution_preset | default('auto') == key %}selected{% endif %}>
+                {{ preset.label }}
+              </option>
+              {% endfor %}
+            </select>
+            <div class="row">
+              <div>
+                <label for="display_rotation">Screen rotation</label>
+                <select id="display_rotation">
+                  <option value="0" {% if config.display.rotation | default(0) == 0 %}selected{% endif %}>0° (normal)</option>
+                  <option value="90" {% if config.display.rotation | default(0) == 90 %}selected{% endif %}>90°</option>
+                  <option value="180" {% if config.display.rotation | default(0) == 180 %}selected{% endif %}>180°</option>
+                  <option value="270" {% if config.display.rotation | default(0) == 270 %}selected{% endif %}>270°</option>
+                </select>
+              </div>
+              <div>
+                <label for="display_gpu_mem">GPU memory (MB)</label>
+                <input type="number" id="display_gpu_mem" min="64" max="256" step="16"
+                       value="{{ config.display.gpu_mem | default(128) }}">
+              </div>
+            </div>
+            <label for="display_hdmi_force_hotplug">
+              <input type="checkbox" id="display_hdmi_force_hotplug"
+                     {% if config.display.hdmi_force_hotplug | default(true) %}checked{% endif %}>
+              Force HDMI output (use if monitor not detected)
+            </label>
+            <label for="display_disable_overscan">
+              <input type="checkbox" id="display_disable_overscan"
+                     {% if config.display.disable_overscan | default(true) %}checked{% endif %}>
+              Disable overscan (full screen)
+            </label>
+
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <p class="hint" id="settings-msg"></p>
+          </form>
+        </section>
+      </section>
+
+      <!-- METRICS -->
+      <section class="view" id="view-metrics">
+        <header class="page-header"><h1>Metrics</h1></header>
+        <section class="panel chart-panel">
+          <h2>24h Hashrate History</h2>
+          <div class="chart-wrap tall">
+            <canvas id="metrics-chart"></canvas>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Recorded Samples</h2>
+          <p class="muted">Local metrics stored on the Pi (no InfluxDB required). Export for external dashboards.</p>
+          <button class="btn btn-secondary" onclick="exportMetrics()">Export JSON</button>
+          <pre class="log-preview" id="metrics-summary">Loading…</pre>
+        </section>
+      </section>
+
+      <!-- SYSTEM -->
+      <section class="view" id="view-system">
+        <header class="page-header"><h1>System</h1></header>
+        <div class="kpi-grid system-grid">
+          <article class="kpi-card"><div class="kpi-body"><span class="kpi-label">LAN IP</span><span class="kpi-value mono" id="sys-ip">{{ status.lan_ip }}</span></div></article>
+          <article class="kpi-card"><div class="kpi-body"><span class="kpi-label">Hostname</span><span class="kpi-value mono" id="sys-hostname">{{ status.hostname }}</span></div></article>
+          <article class="kpi-card"><div class="kpi-body"><span class="kpi-label">Disk</span><span class="kpi-value" id="sys-disk">—</span></div></article>
+          <article class="kpi-card"><div class="kpi-body"><span class="kpi-label">Load Avg</span><span class="kpi-value" id="sys-load">—</span></div></article>
+        </div>
+        <section class="panel">
+          <h2>Miner Log</h2>
+          <pre class="log-preview" id="miner-log">Loading…</pre>
+          <button class="btn btn-secondary" onclick="refreshLogs()">Refresh Log</button>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    window.PI4_BTC_PRICE_REFRESH_SECONDS = {{ price_refresh_seconds }};
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

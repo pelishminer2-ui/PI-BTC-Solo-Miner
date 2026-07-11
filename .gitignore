@@ -1,0 +1,9 @@
+# Built disk images (too large for GitHub — build locally with build-rpi4.sh)
+output/*.img
+output/*.img.xz
+output/*.zip
+output/*.iso
+*.vdi
+*.vmdk
+.DS_Store
+Thumbs.db

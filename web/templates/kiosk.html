@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} — HDMI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body class="kiosk-body">
+  <div class="kiosk-header">
+    <div class="logo">
+      <img class="brand-icon" src="{{ url_for('static', filename='img/bitcoin-orange.svg') }}" alt="Bitcoin">
+      <strong>{{ app_name }}</strong>
+    </div>
+    <div class="kiosk-meta">
+      <span id="kiosk-status">—</span>
+      <span class="sep">·</span>
+      <span id="kiosk-ip">{{ status.lan_ip }}</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid kiosk-kpi">
+    <article class="kpi-card">
+      <div class="kpi-body">
+        <span class="kpi-label">Hash Rate</span>
+        <span class="kpi-value" id="kpi-hashrate">—</span>
+      </div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-body">
+        <span class="kpi-label">Bitcoin</span>
+        <span class="kpi-value" id="btc-price-value">
+          {% if btc_price.ok %}${{ "{:,.0f}".format(btc_price.price) }}{% else %}—{% endif %}
+        </span>
+      </div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-body">
+        <span class="kpi-label">Shares</span>
+        <span class="kpi-value" id="kpi-shares">—</span>
+      </div>
+    </article>
+    <article class="kpi-card">
+      <div class="kpi-body">
+        <span class="kpi-label">CPU Temp</span>
+        <span class="kpi-value" id="kpi-temp">—</span>
+      </div>
+    </article>
+  </div>
+
+  <section class="panel chart-panel kiosk-chart">
+    <h2>Hash Rate</h2>
+    <div class="chart-wrap">
+      <canvas id="hashrate-chart"></canvas>
+    </div>
+  </section>
+
+  <p class="kiosk-footer">LAN portal: http://{{ status.lan_ip }}/ · admin / admin</p>
+
+  <script>window.PI4_KIOSK = true; window.PI4_BTC_PRICE_REFRESH_SECONDS = {{ price_refresh_seconds }};</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

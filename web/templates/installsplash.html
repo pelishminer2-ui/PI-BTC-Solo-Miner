@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0">
+  <title>PI Bitcoin Miner — Setup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0d0d0d;
+      color: #fff;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .splash {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      text-align: center;
+    }
+    .credit {
+      font-size: clamp(0.85rem, 2.2vw, 1.05rem);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 1.75rem;
+    }
+    .credit strong {
+      color: #F7931A;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: none;
+    }
+    .logo-wrap {
+      width: min(38vw, 260px);
+      height: min(38vw, 260px);
+      margin-bottom: 1.5rem;
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 40px rgba(247, 147, 26, 0.45));
+    }
+    .welcome {
+      font-size: clamp(1.15rem, 3.2vw, 1.75rem);
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 1.5rem;
+      line-height: 1.35;
+      max-width: 90vw;
+    }
+    .btn-install {
+      border: none;
+      border-radius: 10px;
+      padding: 1rem 2rem;
+      font-size: clamp(1rem, 2.8vw, 1.2rem);
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, #F7931A, #ffd060);
+      color: #111;
+      box-shadow: 0 4px 24px rgba(247, 147, 26, 0.35);
+      margin-bottom: 1rem;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn-install:hover { transform: scale(1.03); opacity: 0.95; }
+    .btn-install:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .panel-hidden { display: none !important; }
+    .status {
+      font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+      color: #b0b0b0;
+      margin-bottom: 1.75rem;
+    }
+    .bar-wrap {
+      width: min(80vw, 420px);
+      height: 6px;
+      background: #222;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar {
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, #c77812, #F7931A, #ffd060);
+      border-radius: 999px;
+      animation: slide 1.8s ease-in-out infinite;
+    }
+    .hint {
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      color: #666;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    .err { color: #ff6b6b; margin-top: 0.75rem; font-size: 0.9rem; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    @keyframes slide {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(320%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash">
+    <p class="credit">CREATED BY: <strong>Pilisi Vilmos</strong></p>
+
+    <div class="logo-wrap">
+      <img src="{{ url_for('static', filename='img/bitcoin-orange.svg') }}" alt="Bitcoin">
+    </div>
+
+    <p class="welcome">Welcome to the PI Bitcoin Miner Setup</p>
+
+    <div id="panel-start">
+      <button type="button" class="btn-install" id="btn-install" onclick="startInstall()">
+        Click Here to install
+      </button>
+      <p class="hint">Setup takes 5–15 minutes. Do not power off during install.</p>
+    </div>
+
+    <div id="panel-progress" class="panel-hidden">
+      <p class="status" id="status-text">Starting installation…</p>
+      <div class="bar-wrap"><div class="bar"></div></div>
+      <p class="hint">Please wait — the mining portal will open when installation is complete.</p>
+    </div>
+
+    <p class="err panel-hidden" id="error-msg"></p>
+  </div>
+  <script>
+    const lines = [
+      'Installing system packages…',
+      'Building Bitcoin miner…',
+      'Configuring web portal…',
+      'Setting up HDMI display…',
+      'Almost ready…'
+    ];
+    let lineIdx = 0;
+    let pollTimer = null;
+
+    function showProgress() {
+      document.getElementById('panel-start').classList.add('panel-hidden');
+      document.getElementById('panel-progress').classList.remove('panel-hidden');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent = msg;
+      el.classList.remove('panel-hidden');
+      document.getElementById('btn-install').disabled = false;
+    }
+
+    async function refreshStatus() {
+      try {
+        const r = await fetch('/api/install-status');
+        const d = await r.json();
+        if (d.installed || d.ready_for_portal) {
+          window.location.href = '/login';
+          return;
+        }
+        if (d.failed) {
+          document.getElementById('panel-start').classList.remove('panel-hidden');
+          document.getElementById('panel-progress').classList.add('panel-hidden');
+          document.getElementById('btn-install').disabled = false;
+          showError('Install failed. Check power and network, then try again.');
+          return;
+        }
+        if (d.installing) {
+          showProgress();
+        }
+      } catch (e) {
+        console.warn('status poll failed', e);
+      }
+    }
+
+    async function startInstall() {
+      const btn = document.getElementById('btn-install');
+      btn.disabled = true;
+      document.getElementById('error-msg').classList.add('panel-hidden');
+      try {
+        const r = await fetch('/api/install/start', { method: 'POST' });
+        const d = await r.json();
+        if (!d.ok) {
+          showError(d.error || 'Could not start install');
+          return;
+        }
+        if (d.installed) {
+          window.location.href = '/login';
+          return;
+        }
+        showProgress();
+        if (!pollTimer) pollTimer = setInterval(refreshStatus, 4000);
+      } catch (e) {
+        showError('Network error — try again');
+      }
+    }
+
+    setInterval(() => {
+      const panel = document.getElementById('panel-progress');
+      if (panel.classList.contains('panel-hidden')) return;
+      const el = document.getElementById('status-text');
+      lineIdx = (lineIdx + 1) % lines.length;
+      el.textContent = lines[lineIdx];
+    }, 5000);
+
+    refreshStatus();
+    setInterval(refreshStatus, 4000);
+  </script>
+</body>
+</html>
