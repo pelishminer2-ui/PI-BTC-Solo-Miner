@@ -7,3 +7,6 @@ output/*.iso
 *.vmdk
 .DS_Store
 Thumbs.db
+
+output/PI BTC Solo Miner/
+
